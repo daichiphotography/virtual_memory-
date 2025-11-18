@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IGCSE CS 0478 – Virtual Memory & Cloud Systems Lesson</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --secondary: #6366f1;
+      --accent: #06b6d4;
+      --accent-soft: #a5f3fc;
+      --bg-grad-1: #6366f1;
+      --bg-grad-2: #0ea5e9;
+      --bg-grad-3: #f97316;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-sub: #4b5563;
+      --border-soft: #e5e7eb;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --shadow-soft: 0 20px 60px rgba(15, 23, 42, 0.35);
+      --shadow-card: 0 12px 35px rgba(15, 23, 42, 0.18);
+      --transition-fast: 0.2s ease;
+      --transition-med: 0.35s ease;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif, "Hiragino Kaku Gothic ProN", Meiryo;
+      background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 50%, var(--bg-grad-3) 100%);
+      background-size: 200% 200%;
+      animation: bgShift 20s ease-in-out infinite;
+      min-height: 100vh;
+      color: var(--text-main);
+      padding-bottom: 16px;
+    }
+
+    @keyframes bgShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+    }
+
+    header.lesson-header {
+      background: radial-gradient(circle at top left, rgba(244, 244, 255, 0.96), rgba(255, 255, 255, 0.98));
+      border-radius: 24px;
+      padding: 26px 20px 22px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header.lesson-header::before {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, rgba(96, 165, 250, 0.35), transparent 60%);
+      top: -120px;
+      right: -80px;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .title-block h1 {
+      font-size: 1.8rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-block h1::before {
+      content: "💾";
+      font-size: 1.6rem;
+      filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.25));
+      animation: floatIcon 3s ease-in-out infinite;
+    }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .badge {
+      font-size: 0.8rem;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #e0f2fe, #eef2ff);
+      color: var(--primary);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge::before {
+      content: "★";
+      font-size: 0.8rem;
+      color: #f97316;
+    }
+
+    .subtitle {
+      font-size: 0.92rem;
+      color: var(--text-sub);
+    }
+
+    .unit-chip {
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      background: #ecfeff;
+      color: #0891b2;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .unit-chip::before {
+      content: "☁️";
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 9px;
+      background: rgba(15, 23, 42, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 16px;
+      position: relative;
+    }
+
+    .progress-bar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        120deg,
+        rgba(255, 255, 255, 0.4) 0%,
+        transparent 40%,
+        transparent 60%,
+        rgba(255, 255, 255, 0.3) 100%
+      );
+      background-size: 160% 100%;
+      animation: shimmer 3s infinite;
+      opacity: 0.6;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -80% 0; }
+      100% { background-position: 120% 0; }
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #22c55e, #eab308, #f97316);
+      transition: width 0.35s ease;
+      position: relative;
+      z-index: 1;
+    }
+
+    nav.lesson-nav {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .nav-button {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.45);
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast), opacity var(--transition-fast);
+      opacity: 0.94;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .nav-button span.icon {
+      font-size: 1rem;
+    }
+
+    .nav-button::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.3), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .nav-button:hover::after {
+      opacity: 1;
+    }
+
+    .nav-button:hover {
+      transform: translateY(-1px) scale(1.03);
+      box-shadow: 0 12px 28px rgba(79, 70, 229, 0.5);
+      opacity: 1;
+    }
+
+    .nav-button.secondary {
+      background: linear-gradient(135deg, #f9fafb, #e5e7eb);
+      color: var(--primary);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+      border: 1px solid rgba(148, 163, 184, 0.7);
+    }
+
+    .nav-button.active {
+      background: linear-gradient(135deg, #1d4ed8, #22c55e);
+      color: #eff6ff;
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+
+    .nav-button.completed::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.25), transparent 60%);
+      pointer-events: none;
+    }
+
+    .nav-button.completed::after {
+      content: "✓";
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #22c55e;
+      color: white;
+      font-size: 0.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: 2px;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.3);
+    }
+
+    main {
+      margin-top: 18px;
+    }
+
+    .page {
+      display: none;
+      background: radial-gradient(circle at top left, #ffffff, #f9fafb 55%, #eff6ff 100%);
+      border-radius: 22px;
+      padding: 26px 18px 22px;
+      box-shadow: var(--shadow-card);
+      animation: slideIn 0.4s ease;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .page::before {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.18), transparent 60%);
+      top: -120px;
+      left: -80px;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    h2.page-title {
+      font-size: 1.35rem;
+      border-bottom: 3px solid var(--primary);
+      display: inline-block;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      color: #1e293b;
+      position: relative;
+      z-index: 1;
+    }
+
+    h2.page-title::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -3px;
+      width: 40%;
+      height: 3px;
+      background: linear-gradient(90deg, #22c55e, #06b6d4, transparent);
+    }
+
+    h3 {
+      font-size: 1rem;
+      color: #4338ca;
+      margin: 16px 0 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    p {
+      font-size: 0.94rem;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+      line-height: 1.55;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 4px;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #e5e7eb, #f9fafb);
+      border: 1px solid #d4d4d8;
+    }
+
+    .info-card {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+      padding: 14px 12px;
+      margin: 10px 0;
+      position: relative;
+      overflow: hidden;
+      transition: transform var(--transition-med), box-shadow var(--transition-med), border-color var(--transition-med);
+    }
+
+    .info-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(248, 250, 252, 0.6), transparent 60%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .info-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+      border-color: rgba(79, 70, 229, 0.55);
+    }
+
+    .info-card.emphasis {
+      background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 40%, #fef3c7 100%);
+      border-color: rgba(79, 70, 229, 0.5);
+    }
+
+    .highlight-box {
+      background: linear-gradient(135deg, #eef2ff 0%, #fef3c7 100%);
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 14px 12px;
+      margin: 10px 0 12px;
+      box-shadow: 0 8px 20px rgba(148, 163, 184, 0.35);
+      position: relative;
+      z-index: 1;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (max-width: 800px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      header.lesson-header {
+        padding: 22px 16px 20px;
+      }
+      .page {
+        padding: 20px 14px 18px;
+      }
+    }
+
+    .flip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .flip-card {
+      perspective: 1000px;
+      height: 150px;
+      cursor: pointer;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .flip-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.3);
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.6s;
+    }
+
+    .flip-card.flipped .flip-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .flip-front {
+      background: linear-gradient(135deg, #4f46e5, #f97316);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .flip-back {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      font-size: 0.86rem;
+      color: var(--text-sub);
+      transform: rotateY(180deg);
+    }
+
+    .vm-diagram {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .vm-column {
+      flex: 1 1 180px;
+      background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+      border-radius: var(--radius-md);
+      border: 1px dashed #bfdbfe;
+      padding: 10px;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .vm-column::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at bottom, rgba(56, 189, 248, 0.4), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .vm-column:hover::after {
+      opacity: 0.7;
+    }
+
+    .vm-column h4 {
+      font-size: 0.9rem;
+      color: #1d4ed8;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .vm-pages {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+      justify-content: center;
+    }
+
+    .page-pill-vm {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid #cbd5f5;
+      background: #ffffff;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
+    }
+
+    .page-pill-vm.in-ram {
+      background: #bbf7d0;
+      border-color: #22c55e;
+    }
+
+    .page-pill-vm.on-disk {
+      background: #fef3c7;
+      border-color: #facc15;
+    }
+
+    .arrow {
+      flex: 0 0 32px;
+      text-align: center;
+      font-size: 1.7rem;
+      color: #f97316;
+      animation: arrowMove 1.6s ease-in-out infinite;
+    }
+
+    @keyframes arrowMove {
+      0%, 100% { transform: translateX(0); opacity: 1; }
+      50% { transform: translateX(10px); opacity: 0.6; }
+    }
+
+    .warning {
+      background: linear-gradient(135deg, #fef3c7, #fee2e2);
+      border-left: 4px solid #fbbf24;
+      border-radius: 12px;
+      padding: 12px 12px;
+      margin: 10px 0 6px;
+      box-shadow: 0 8px 20px rgba(234, 179, 8, 0.35);
+      position: relative;
+      z-index: 1;
+    }
+
+    .list {
+      margin: 8px 0 4px;
+      padding-left: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .list li {
+      font-size: 0.92rem;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .quiz-block {
+      margin-top: 12px;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      padding: 12px 10px 10px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+    }
+
+    .quiz-block::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(96, 165, 250, 0.12), rgba(251, 191, 36, 0.07));
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .quiz-header {
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #111827;
+      position: relative;
+      z-index: 1;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .quiz-option {
+      border-radius: 999px;
+      border: 1px solid #d4d4d8;
+      padding: 6px 10px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      background: linear-gradient(135deg, #f9fafb, #e5e7eb);
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .quiz-option:hover {
+      background: linear-gradient(135deg, #e5e7eb, #f9fafb);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+    }
+
+    .quiz-option.correct {
+      background: linear-gradient(135deg, #22c55e, #a3e635);
+      border-color: #16a34a;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35);
+      animation: pulseCorrect 0.5s ease;
+    }
+
+    @keyframes pulseCorrect {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .quiz-option.incorrect {
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      border-color: #b91c1c;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.35);
+    }
+
+    .quiz-feedback {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      display: none;
+      padding: 6px 8px;
+      border-radius: 999px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .quiz-feedback.show.correct {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #22c55e;
+    }
+
+    .quiz-feedback.show.incorrect {
+      display: inline-block;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #ef4444;
+    }
+
+    .page-footer-hint {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #6b7280;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    .page-footer-hint button {
+      border-radius: var(--radius-pill);
+      border: none;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      background: linear-gradient(135deg, #111827, #1f2937);
+      color: #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.6);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .page-footer-hint button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.75);
+    }
+
+    footer.lesson-footer {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #e5e7eb;
+      opacity: 0.9;
+      text-shadow: 0 2px 6px rgba(15, 23, 42, 0.6);
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="lesson-header">
+      <div class="header-top">
+        <div class="title-block">
+          <h1>Virtual Memory &amp; Cloud Systems</h1>
+          <span class="badge">IGCSE Computer Science 0478</span>
+          <p class="subtitle">Multi-page interactive lesson with quizzes for Virtual Memory &amp; Cloud Storage concepts.</p>
+          <span class="unit-chip">Unit: Memory management &amp; cloud systems</span>
+        </div>
+      </div>
+
+      <div class="progress-bar" aria-label="Lesson progress">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <nav class="lesson-nav" aria-label="Lesson pages">
+        <button class="nav-button active" data-page-target="0"><span class="icon">📌</span>Overview</button>
+        <button class="nav-button secondary" data-page-target="1"><span class="icon">💾</span>Virtual Memory Basics</button>
+        <button class="nav-button secondary" data-page-target="2"><span class="icon">📑</span>Paging &amp; Thrashing</button>
+        <button class="nav-button secondary" data-page-target="3"><span class="icon">☁️</span>Cloud Storage Basics</button>
+        <button class="nav-button secondary" data-page-target="4"><span class="icon">🏗️</span>Cloud Types</button>
+        <button class="nav-button secondary" data-page-target="5"><span class="icon">🛡️</span>Risks &amp; Final Quiz</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Page 0: Overview -->
+      <section class="page active" data-page="0">
+        <h2 class="page-title">📌 Learning Goals &amp; Big Picture</h2>
+        <div class="info-card emphasis">
+          <p><strong>By the end of this lesson you should be able to:</strong></p>
+          <ul class="list">
+            <li>Explain why operating systems need <strong>virtual memory</strong>.</li>
+            <li>Describe how <strong>paging</strong> works and what causes <strong>disk thrashing</strong>.</li>
+            <li>Describe what <strong>cloud storage</strong> is and how users access it.</li>
+            <li>Compare <strong>public, private, and hybrid</strong> cloud systems.</li>
+            <li>Identify cloud security risks and possible data loss scenarios.</li>
+          </ul>
+        </div>
+
+        <h3>Warm-up: Flip the cards</h3>
+        <p>Click each card to reveal the explanation.</p>
+        <div class="flip-grid">
+          <div class="flip-card" data-flip>
+            <div class="flip-inner">
+              <div class="flip-face flip-front">What problem does virtual memory solve?</div>
+              <div class="flip-face flip-back">It allows computers to run more or larger programs than the physical RAM alone would allow.</div>
+            </div>
+          </div>
+          <div class="flip-card" data-flip>
+            <div class="flip-inner">
+              <div class="flip-face flip-front">Where are cloud files stored?</div>
+              <div class="flip-face flip-back">On remote servers managed by a cloud provider, not directly on your local device.</div>
+            </div>
+          </div>
+          <div class="flip-card" data-flip>
+            <div class="flip-inner">
+              <div class="flip-face flip-front">Key risk of cloud storage?</div>
+              <div class="flip-face flip-back">Security breaches or provider failure may lead to data being exposed or lost.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="intro-q1">
+          <div class="quiz-header">Check: Which statement is TRUE?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="false">Virtual memory is a special type of RAM chip.</button>
+            <button class="quiz-option" data-correct="true">Cloud storage keeps your files on remote servers, accessed via the internet.</button>
+            <button class="quiz-option" data-correct="false">Disk thrashing makes the computer faster.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="page-footer-hint">
+          <span>Tip: Use the navigation buttons above to move through the pages.</span>
+          <button type="button" data-next-page>Next ⟶</button>
+        </div>
+      </section>
+
+      <!-- Page 1: Virtual Memory Basics -->
+      <section class="page" data-page="1">
+        <h2 class="page-title">💾 Virtual Memory – Core Idea</h2>
+        <div class="grid-2">
+          <div class="info-card">
+            <h3>Why do we need virtual memory?</h3>
+            <p>Physical RAM is <strong>fast</strong> but <strong>limited</strong>. If many programs are open at the same time, RAM may become nearly full.</p>
+            <p>Instead of crashing, the operating system uses part of the hard disk / SSD as <strong>virtual memory</strong>, pretending that there is more RAM.</p>
+            <div class="pill-row">
+              <span class="pill">RAM: fast but small</span>
+              <span class="pill">Disk: slow but large</span>
+              <span class="pill">Virtual memory = disk used like RAM</span>
+            </div>
+          </div>
+          <div class="info-card">
+            <h3>Virtual memory in one sentence</h3>
+            <p><strong>Virtual memory</strong> is a memory management technique where the OS uses secondary storage as an extension of RAM, so that larger programs or more programs can run at the same time.</p>
+            <p>To the CPU it looks like one big continuous memory space.</p>
+          </div>
+        </div>
+
+        <h3>Visual model: physical vs virtual</h3>
+        <div class="vm-diagram">
+          <div class="vm-column">
+            <h4>Physical memory (RAM)</h4>
+            <p style="font-size:0.82rem; text-align:center;">Fast but limited size.</p>
+            <div class="vm-pages">
+              <span class="page-pill-vm in-ram">Page A</span>
+              <span class="page-pill-vm in-ram">Page B</span>
+              <span class="page-pill-vm in-ram">Page C</span>
+            </div>
+          </div>
+          <div class="arrow">⇆</div>
+          <div class="vm-column">
+            <h4>Virtual memory (disk space)</h4>
+            <p style="font-size:0.82rem; text-align:center;">Slower but very large.</p>
+            <div class="vm-pages">
+              <span class="page-pill-vm on-disk">Page D</span>
+              <span class="page-pill-vm on-disk">Page E</span>
+              <span class="page-pill-vm on-disk">Page F</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="vm-q1">
+          <div class="quiz-header">Q1. What is the main purpose of virtual memory?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="true">To let more or larger programs run than physical RAM alone allows.</button>
+            <button class="quiz-option" data-correct="false">To make the CPU run at a slower speed.</button>
+            <button class="quiz-option" data-correct="false">To permanently increase the number of RAM chips.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="vm-q2">
+          <div class="quiz-header">Q2. Which statement is correct about RAM and virtual memory?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="false">Virtual memory is faster than RAM.</button>
+            <button class="quiz-option" data-correct="true">RAM is much faster, but virtual memory gives extra capacity.</button>
+            <button class="quiz-option" data-correct="false">Virtual memory can work without any RAM at all.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="page-footer-hint">
+          <span>Remember: virtual memory is still stored on disk, so it is always slower than RAM.</span>
+          <button type="button" data-next-page>Next ⟶</button>
+        </div>
+      </section>
+
+      <!-- Page 2: Paging & Thrashing -->
+      <section class="page" data-page="2">
+        <h2 class="page-title">📑 Paging &amp; Disk Thrashing</h2>
+        <h3>Paging</h3>
+        <div class="info-card">
+          <p>The OS divides memory into fixed-size blocks called <strong>pages</strong>. Pages can be moved between RAM and virtual memory.</p>
+          <ul class="list">
+            <li><strong>Page:</strong> a fixed-length block of data.</li>
+            <li><strong>Paging:</strong> the process of moving pages between RAM and disk.</li>
+            <li>Only the pages that are needed <em>right now</em> have to be in RAM.</li>
+          </ul>
+        </div>
+
+        <div class="highlight-box">
+          <p><strong>Important:</strong> To the CPU, it looks like one large continuous memory. But in reality, some pages are in RAM and some are on disk.</p>
+        </div>
+
+        <h3>Disk thrashing</h3>
+        <div class="warning">
+          <p><strong>Disk thrashing</strong> happens when the system spends more time <em>swapping pages</em> than actually processing data.</p>
+          <p>The computer becomes extremely slow because the disk is constantly reading and writing pages.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="quiz-block" data-quiz-id="page-q1">
+            <div class="quiz-header">Q1. What is a page?</div>
+            <div class="quiz-options">
+              <button class="quiz-option" data-correct="true">A fixed-size block of data moved between RAM and virtual memory.</button>
+              <button class="quiz-option" data-correct="false">A whole program stored in RAM.</button>
+              <button class="quiz-option" data-correct="false">A sector on the hard disk used for backups only.</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-block" data-quiz-id="page-q2">
+            <div class="quiz-header">Q2. What is the main effect of disk thrashing?</div>
+            <div class="quiz-options">
+              <button class="quiz-option" data-correct="false">The system becomes much faster.</button>
+              <button class="quiz-option" data-correct="true">The system becomes very slow because of constant page swapping.</button>
+              <button class="quiz-option" data-correct="false">The CPU turns off automatically.</button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="page-q3">
+          <div class="quiz-header">Q3. Which action can help reduce disk thrashing?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="true">Install more RAM or close unused programs.</button>
+            <button class="quiz-option" data-correct="false">Decrease the amount of RAM installed.</button>
+            <button class="quiz-option" data-correct="false">Turn off virtual memory completely on a low-RAM system.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="page-footer-hint">
+          <span>Disk thrashing = too many page swaps, not enough real work.</span>
+          <button type="button" data-next-page>Next ⟶</button>
+        </div>
+      </section>
+
+      <!-- Page 3: Cloud Storage Basics -->
+      <section class="page" data-page="3">
+        <h2 class="page-title">☁️ Cloud Storage – Basics</h2>
+        <div class="grid-2">
+          <div class="info-card">
+            <h3>What is cloud storage?</h3>
+            <p><strong>Cloud storage</strong> stores data on remote servers managed by a provider (for example, Google Drive or Dropbox).</p>
+            <p>Users access their files over the internet from different devices.</p>
+            <div class="pill-row">
+              <span class="pill">Remote servers</span>
+              <span class="pill">Access via internet</span>
+              <span class="pill">Multiple devices</span>
+            </div>
+          </div>
+          <div class="info-card">
+            <h3>Access requirement</h3>
+            <p>To use cloud storage, you usually need:</p>
+            <ul class="list">
+              <li>A device (laptop, tablet, smartphone, etc.).</li>
+              <li>A <strong>reliable internet connection</strong>.</li>
+              <li>An account with the cloud provider (username + password).</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Local vs cloud</h3>
+        <div class="info-card">
+          <ul class="list">
+            <li><strong>Local storage:</strong> data is stored on the device's own hard disk / SSD.</li>
+            <li><strong>Cloud storage:</strong> data is stored on the provider's servers in a data centre.</li>
+          </ul>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="cloudbasic-q1">
+          <div class="quiz-header">Q1. Where is data stored when using cloud storage?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="false">Only on the user's local hard disk.</button>
+            <button class="quiz-option" data-correct="true">On remote servers managed by the cloud provider.</button>
+            <button class="quiz-option" data-correct="false">Inside the CPU cache only.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="cloudbasic-q2">
+          <div class="quiz-header">Q2. What is the most important requirement to access cloud files?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="true">A stable internet connection.</button>
+            <button class="quiz-option" data-correct="false">A very large local hard disk.</button>
+            <button class="quiz-option" data-correct="false">A special type of graphics card.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="page-footer-hint">
+          <span>Think: What happens to your files if the internet connection is lost temporarily?</span>
+          <button type="button" data-next-page>Next ⟶</button>
+        </div>
+      </section>
+
+      <!-- Page 4: Cloud Types -->
+      <section class="page" data-page="4">
+        <h2 class="page-title">🏗️ Cloud System Types</h2>
+        <p>There are three main ways a cloud system can be organised: <strong>public</strong>, <strong>private</strong>, and <strong>hybrid</strong>.</p>
+
+        <div class="grid-2">
+          <div class="info-card">
+            <h3>Public cloud</h3>
+            <ul class="list">
+              <li>Owned and managed by a third-party provider.</li>
+              <li>Many different customers share the same infrastructure.</li>
+              <li>Examples: common online storage services used by the public.</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <h3>Private cloud</h3>
+            <ul class="list">
+              <li>Used by just <strong>one organisation</strong>.</li>
+              <li>Often protected by a firewall and stricter security controls.</li>
+              <li>Gives more control over data and how it is stored.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3>Hybrid cloud</h3>
+          <p>A <strong>hybrid cloud</strong> combines public and private clouds:</p>
+          <ul class="list">
+            <li>Some services or data stay in the private cloud (for example, sensitive data).</li>
+            <li>Other services use the public cloud (for example, less sensitive web apps).</li>
+          </ul>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="types-q1">
+          <div class="quiz-header">Q1. Which description best matches a private cloud?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="true">A cloud used by only one organisation with more control over security.</button>
+            <button class="quiz-option" data-correct="false">A cloud service where everyone on the internet can see all data.</button>
+            <button class="quiz-option" data-correct="false">A mixture of public and private services.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="types-q2">
+          <div class="quiz-header">Q2. In a hybrid cloud, where would you most likely store sensitive data?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="false">In the public cloud only.</button>
+            <button class="quiz-option" data-correct="true">In the private part of the hybrid cloud.</button>
+            <button class="quiz-option" data-correct="false">On a USB stick that is never backed up.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="page-footer-hint">
+          <span>Different organisations choose different cloud types depending on cost, security, and control.</span>
+          <button type="button" data-next-page>Next ⟶</button>
+        </div>
+      </section>
+
+      <!-- Page 5: Risks & Final Quiz -->
+      <section class="page" data-page="5">
+        <h2 class="page-title">🛡️ Security, Data Loss &amp; Final Check</h2>
+        <h3>Cloud storage – risks</h3>
+        <div class="info-card">
+          <ul class="list">
+            <li><strong>Security breaches:</strong> hackers might gain access to cloud accounts and leak or steal data.</li>
+            <li><strong>Loss of control:</strong> your data is stored on another company's servers, so you rely on their security policies.</li>
+            <li><strong>Provider failure:</strong> if a provider closes or has a serious problem, some data may be lost.</li>
+          </ul>
+        </div>
+
+        <h3>Final quiz (mix of topics)</h3>
+        <div class="quiz-block" data-quiz-id="final-q1">
+          <div class="quiz-header">1. What is virtual memory?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="false">Extra physical RAM installed inside the computer.</button>
+            <button class="quiz-option" data-correct="true">Using secondary storage as an extension of RAM managed by the OS.</button>
+            <button class="quiz-option" data-correct="false">A backup copy of files on an external drive.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="final-q2">
+          <div class="quiz-header">2. What is disk thrashing?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="false">Cleaning the hard disk to free up space.</button>
+            <button class="quiz-option" data-correct="true">Excessive page swapping between RAM and disk that makes the system very slow.</button>
+            <button class="quiz-option" data-correct="false">A type of virus that deletes pages of memory.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-block" data-quiz-id="final-q3">
+          <div class="quiz-header">3. Which of these is a drawback of cloud storage?</div>
+          <div class="quiz-options">
+            <button class="quiz-option" data-correct="false">It is impossible to lose data in the cloud.</button>
+            <button class="quiz-option" data-correct="true">There is a risk of security breaches or provider failure causing data loss.</button>
+            <button class="quiz-option" data-correct="false">You can only access files from one specific computer.</button>
+          </div>
+          <div class="quiz-feedback"></div>
+        </div>
+
+        <div class="page-footer-hint">
+          <span>Review any page using the navigation at the top if some answers were incorrect.</span>
+          <button type="button" data-next-page>Back to start ⟳</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lesson-footer">
+      Designed for IGCSE Computer Science 0478 – Virtual Memory &amp; Cloud Systems multi-page practice.
+    </footer>
+  </div>
+
+  <script>
+  const pages = document.querySelectorAll('.page');
+  const navButtons = document.querySelectorAll('.nav-button');
+  const progressFill = document.getElementById('progressFill');
+  const totalPages = pages.length;
+
+  function setPage(index) {
+    pages.forEach(page => page.classList.remove('active'));
+    navButtons.forEach(btn => btn.classList.remove('active'));
+
+    const targetPage = pages[index];
+    const targetBtn = Array.from(navButtons).find(
+      btn => Number(btn.dataset.pageTarget) === index
+    );
+
+    if (targetPage) targetPage.classList.add('active');
+    if (targetBtn) targetBtn.classList.add('active');
+
+    const progress = ((index + 1) / totalPages) * 100;
+    progressFill.style.width = progress + '%';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Nav buttons
+  navButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const index = Number(btn.dataset.pageTarget);
+      setPage(index);
+    });
+  });
+
+  // "Next" buttons
+  document.querySelectorAll('[data-next-page]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const activeIndex = Array.from(pages).findIndex(p =>
+        p.classList.contains('active')
+      );
+      const nextIndex = (activeIndex + 1) % totalPages;
+      setPage(nextIndex);
+    });
+  });
+
+  // Flip cards
+  document.querySelectorAll('[data-flip]').forEach(card => {
+    card.addEventListener('click', () => {
+      card.classList.toggle('flipped');
+    });
+  });
+
+  // Quiz behaviour
+  const quizBlocks = document.querySelectorAll('.quiz-block');
+  const completedPages = new Set();
+
+  quizBlocks.forEach(block => {
+    const options = block.querySelectorAll('.quiz-option');
+    const feedback = block.querySelector('.quiz-feedback');
+
+    options.forEach(option => {
+      option.addEventListener('click', () => {
+        // reset all options first
+        options.forEach(o => o.classList.remove('correct', 'incorrect'));
+
+        const isCorrect = option.dataset.correct === 'true';
+
+        if (isCorrect) {
+          option.classList.add('correct');
+          feedback.textContent = '✅ Correct! Well done.';
+          feedback.className = 'quiz-feedback show correct';
+        } else {
+          option.classList.add('incorrect');
+          const correctOption = Array.from(options).find(
+            o => o.dataset.correct === 'true'
+          );
+          if (correctOption) correctOption.classList.add('correct');
+          feedback.textContent = '❌ Not quite. The correct answer is highlighted in green.';
+          feedback.className = 'quiz-feedback show incorrect';
+        }
+
+        // mark page as completed in nav
+        const parentPage = block.closest('.page');
+        const pageIndex = Number(parentPage.dataset.page);
+        completedPages.add(pageIndex);
+
+        const relatedBtn = Array.from(navButtons).find(
+          btn => Number(btn.dataset.pageTarget) === pageIndex
+        );
+        if (relatedBtn) relatedBtn.classList.add('completed');
+      });
+    });
+  });
+
+  // Entrance animation for nav + first-page cards
+  window.addEventListener('load', () => {
+    navButtons.forEach((btn, index) => {
+      btn.style.transform = 'translateY(-6px) scale(0.96)';
+      btn.style.opacity = '0';
+      setTimeout(() => {
+        btn.style.transition =
+          'transform 0.4s ease, opacity 0.4s ease, box-shadow 0.4s ease';
+        btn.style.transform = 'translateY(0) scale(1)';
+        btn.style.opacity = '1';
+      }, 80 * index);
+    });
+
+    const firstPageCards = document.querySelectorAll('[data-page="0"] .flip-card');
+    firstPageCards.forEach((card, index) => {
+      card.style.transform = 'translateY(12px) scale(0.97)';
+      card.style.opacity = '0';
+      setTimeout(() => {
+        card.style.transition =
+          'transform 0.4s ease, opacity 0.4s ease, box-shadow 0.4s ease';
+        card.style.transform = 'translateY(0) scale(1)';
+        card.style.opacity = '1';
+      }, 120 * index + 300);
+    });
+  });
+
+  // Init first page
+  setPage(0);
+</script>
+</body>
+</html>
